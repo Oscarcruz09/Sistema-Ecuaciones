@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Ecuaciones</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --gradient: linear-gradient(135deg, #00d4ff22, #7c3aed22);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .bg-grid {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 2rem; position: relative; z-index: 1; }
+
+  /* ─── HEADER ─── */
+  header {
+    text-align: center; padding: 3rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2.5rem;
+  }
+  .logo-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.3em;
+    color: var(--accent); border: 1px solid var(--accent);
+    padding: 4px 14px; border-radius: 100px; margin-bottom: 1rem;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700; line-height: 1.1;
+    background: linear-gradient(135deg, #00d4ff, #7c3aed, #10b981);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.5rem;
+  }
+  .subtitle { color: var(--text-muted); font-size: 1rem; font-weight: 300; }
+
+  /* ─── MAIN MENU ─── */
+  .menu-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .menu-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 2rem;
+    cursor: pointer; transition: all 0.3s ease;
+    position: relative; overflow: hidden;
+    text-align: center;
+  }
+  .menu-card::before {
+    content: ''; position: absolute; inset: 0;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .menu-card.c2::before { background: linear-gradient(135deg, #00d4ff15, #00d4ff05); }
+  .menu-card.c3::before { background: linear-gradient(135deg, #7c3aed15, #7c3aed05); }
+  .menu-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+  .menu-card:hover::before { opacity: 1; }
+  .menu-card.c3:hover { border-color: var(--accent2); }
+  .card-icon {
+    font-size: 3rem; margin-bottom: 1rem;
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+  }
+  .c2 .card-icon { color: var(--accent); }
+  .c3 .card-icon { color: var(--accent2); }
+  .menu-card h2 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+  .menu-card p { color: var(--text-muted); font-size: 0.9rem; }
+  .badge {
+    display: inline-block; font-size: 0.7rem; padding: 3px 10px;
+    border-radius: 100px; margin-top: 0.8rem; font-weight: 500;
+  }
+  .c2 .badge { background: #00d4ff22; color: var(--accent); border: 1px solid #00d4ff44; }
+  .c3 .badge { background: #7c3aed22; color: #a78bfa; border: 1px solid #7c3aed44; }
+
+  /* ─── VIEWS ─── */
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ─── BACK BTN ─── */
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 0.85rem; color: var(--text-muted);
+    cursor: pointer; padding: 8px 16px;
+    border: 1px solid var(--border); border-radius: 100px;
+    background: transparent; margin-bottom: 1.5rem;
+    transition: all 0.2s; font-family: inherit;
+  }
+  .back-btn:hover { color: var(--text); border-color: var(--accent); }
+
+  /* ─── METHOD MENU ─── */
+  .method-title {
+    font-size: 1.6rem; font-weight: 700; margin-bottom: 0.3rem;
+  }
+  .method-title span { color: var(--accent); }
+  .method-title.t3 span { color: var(--accent2); }
+
+  .methods-grid {
+    display: grid; gap: 0.75rem; margin-top: 1.5rem;
+  }
+  .method-btn {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1rem 1.25rem;
+    cursor: pointer; transition: all 0.25s;
+    font-family: inherit; font-size: 0.95rem; color: var(--text);
+    text-align: left;
+  }
+  .method-btn:hover { border-color: var(--accent); background: var(--surface2); transform: translateX(4px); }
+  .method-btn.v3:hover { border-color: var(--accent2); }
+  .method-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; flex-shrink: 0;
+  }
+  .i-cyan { background: #00d4ff18; }
+  .i-purple { background: #7c3aed18; }
+  .i-green { background: #10b98118; }
+  .i-amber { background: #f59e0b18; }
+  .method-label { font-weight: 500; }
+  .method-desc { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+
+  /* ─── SOLVER PANEL ─── */
+  .solver-header { margin-bottom: 1.5rem; }
+  .solver-title { font-size: 1.3rem; font-weight: 600; margin-bottom: 0.25rem; }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem; margin-bottom: 1.25rem;
+  }
+  .panel-label {
+    font-size: 0.75rem; font-family: 'JetBrains Mono', monospace;
+    color: var(--text-muted); letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 1rem;
+  }
+
+  .eq-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .eq-row label { font-family: 'JetBrains Mono', monospace; color: var(--text-muted); font-size: 0.9rem; min-width: 16px; }
+  input[type="number"], input[type="text"] {
+    width: 72px; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem; padding: 8px 10px; border-radius: 8px;
+    text-align: center; transition: border-color 0.2s;
+    -moz-appearance: textfield;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+  input::-webkit-inner-spin-button { display: none; }
+  .eq-sep { color: var(--text-muted); font-size: 0.9rem; }
+
+  .btn-solve {
+    width: 100%; padding: 14px; border-radius: 12px;
+    border: none; cursor: pointer; font-family: inherit;
+    font-size: 1rem; font-weight: 600; margin-bottom: 1.25rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; transition: opacity 0.2s, transform 0.15s;
+  }
+  .btn-solve:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-solve:active { transform: scale(0.98); }
+
+  /* ─── RESULT ─── */
+  .result-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.25rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem; white-space: pre-wrap; line-height: 1.8;
+    min-height: 60px;
+  }
+  .result-box.html-mode {
+    white-space: normal; font-family: inherit;
+    padding: 1rem;
+  }
+  .res-val { color: var(--accent3); font-weight: 500; }
+  .res-step { color: var(--text-muted); font-size: 0.82rem; }
+  .res-label { color: var(--accent); }
+  .res-error { color: var(--danger); }
+
+  /* ─── CHART ─── */
+  #chart-container { display: none; margin-top: 1.25rem; }
+  #chart-container canvas { border-radius: 12px; }
+
+  /* ─── STEPS ─── */
+  .steps-box {
+    margin-top: 1rem; display: none;
+  }
+
+  .step-block {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 0.75rem;
+    overflow-x: auto;
+  }
+
+  .step-title {
+    font-size: 0.78rem; font-family: 'JetBrains Mono', monospace;
+    color: var(--warning); font-weight: 500; letter-spacing: 0.05em;
+    margin-bottom: 0.75rem; text-transform: uppercase;
+  }
+
+  .mat-table {
+    border-collapse: separate; border-spacing: 0;
+    margin: 0 auto;
+  }
+  .mat-bracket {
+    font-size: 2.4rem; color: var(--text-muted); font-weight: 200;
+    line-height: 1; vertical-align: middle; padding: 0 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .mat-cell {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem; text-align: right; padding: 7px 18px;
+    color: var(--text); min-width: 52px;
+    border-bottom: 1px solid #1e3a5f22;
+  }
+  .mat-cell.sep {
+    border-left: 2px solid var(--accent); color: var(--accent3); padding-left: 22px;
+  }
+  .mat-cell.pivot { color: var(--accent); font-weight: 600; }
+  .mat-cell.zero { color: var(--text-muted); }
+
+  .sol-grid {
+    display: flex; gap: 1.5rem; justify-content: center;
+    flex-wrap: wrap; margin-top: 0.5rem;
+  }
+  .sol-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.75rem 1.5rem; text-align: center;
+  }
+  .sol-card .sol-var { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
+  .sol-card .sol-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.5rem; font-weight: 600; color: var(--accent3);
+  }
+
+  .verify-row {
+    margin-top: 1rem; padding: 0.75rem 1rem;
+    background: #10b98110; border: 1px solid #10b98130;
+    border-radius: 8px; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem; color: #6ee7b7; line-height: 2;
+  }
+
+  @media (max-width: 560px) {
+    .menu-grid { grid-template-columns: 1fr; }
+    .eq-row { gap: 5px; }
+    input[type="number"] { width: 58px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<div class="container">
+  <header>
+    <div class="logo-badge">Métodos Numéricos</div>
+    <h1>Sistema de Ecuaciones</h1>
+    <p class="subtitle">Resolvedor interactivo — 2×2 y 3×3</p>
+  </header>
+
+  <!-- MAIN MENU -->
+  <div id="view-main" class="view active">
+    <div class="menu-grid">
+      <div class="menu-card c2" onclick="go('2x2')">
+        <div class="card-icon">2×2</div>
+        <h2>Sistemas 2×2</h2>
+        <p>Dos ecuaciones, dos incógnitas</p>
+        <div class="badge">5 métodos disponibles</div>
+      </div>
+      <div class="menu-card c3" onclick="go('3x3')">
+        <div class="card-icon">3×3</div>
+        <h2>Sistemas 3×3</h2>
+        <p>Tres ecuaciones, tres incógnitas</p>
+        <div class="badge">3 métodos disponibles</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MENU 2x2 -->
+  <div id="view-2x2" class="view">
+    <button class="back-btn" onclick="go('main')">← Inicio</button>
+    <div class="method-title">Sistemas <span>2×2</span></div>
+    <p style="color:var(--text-muted);font-size:.9rem;">Selecciona un método de resolución</p>
+    <div class="methods-grid">
+      <button class="method-btn" onclick="go('grafico')">
+        <div class="method-icon i-cyan">📈</div>
+        <div><div class="method-label">Método Gráfico</div><div class="method-desc">Intersección de rectas en el plano</div></div>
+      </button>
+      <button class="method-btn" onclick="go('sustitucion')">
+        <div class="method-icon i-green">🔄</div>
+        <div><div class="method-label">Sustitución</div><div class="method-desc">Despejar y sustituir variable</div></div>
+      </button>
+      <button class="method-btn" onclick="go('igualacion')">
+        <div class="method-icon i-amber">⚖️</div>
+        <div><div class="method-label">Igualación</div><div class="method-desc">Igualar expresiones de una variable</div></div>
+      </button>
+      <button class="method-btn" onclick="go('eliminacion2')">
+        <div class="method-icon i-purple">➖</div>
+        <div><div class="method-label">Eliminación</div><div class="method-desc">Eliminar una variable por suma/resta</div></div>
+      </button>
+      <button class="method-btn" onclick="go('kramer')">
+        <div class="method-icon i-cyan">🔢</div>
+        <div><div class="method-label">Regla de Cramer</div><div class="method-desc">Determinantes para cada variable</div></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- MENU 3x3 -->
+  <div id="view-3x3" class="view">
+    <button class="back-btn" onclick="go('main')">← Inicio</button>
+    <div class="method-title t3">Sistemas <span>3×3</span></div>
+    <p style="color:var(--text-muted);font-size:.9rem;">Selecciona un método de resolución</p>
+    <div class="methods-grid">
+      <button class="method-btn v3" onclick="go('eliminacion3')">
+        <div class="method-icon i-purple">➖</div>
+        <div><div class="method-label">Eliminación Gaussiana</div><div class="method-desc">Reducción a forma triangular</div></div>
+      </button>
+      <button class="method-btn v3" onclick="go('gauss-simple')">
+        <div class="method-icon i-amber">🔺</div>
+        <div><div class="method-label">Gauss Simple</div><div class="method-desc">Eliminación hacia adelante + sustitución regresiva</div></div>
+      </button>
+      <button class="method-btn v3" onclick="go('gauss-jordan')">
+        <div class="method-icon i-cyan">⬛</div>
+        <div><div class="method-label">Gauss-Jordan</div><div class="method-desc">Reducción a forma identidad (RREF)</div></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ─── SOLVERS ─── -->
+
+  <!-- GRÁFICO -->
+  <div id="view-grafico" class="view">
+    <button class="back-btn" onclick="go('2x2')">← Métodos 2×2</button>
+    <div class="solver-header">
+      <div class="solver-title">📈 Método Gráfico</div>
+      <p style="color:var(--text-muted);font-size:.85rem;">ax + by = c → y = (c - ax)/b</p>
+    </div>
+    <div class="panel">
+      <div class="panel-label">Ecuación 1: a₁x + b₁y = c₁</div>
+      <div class="eq-row">
+        <input type="number" id="g_a1" placeholder="a₁" value="2">
+        <label>x +</label>
+        <input type="number" id="g_b1" placeholder="b₁" value="1">
+        <label>y =</label>
+        <input type="number" id="g_c1" placeholder="c₁" value="5">
+      </div>
+      <div class="panel-label" style="margin-top:1rem;">Ecuación 2: a₂x + b₂y = c₂</div>
+      <div class="eq-row">
+        <input type="number" id="g_a2" placeholder="a₂" value="1">
+        <label>x +</label>
+        <input type="number" id="g_b2" placeholder="b₂" value="-1">
+        <label>y =</label>
+        <input type="number" id="g_c2" placeholder="c₂" value="1">
+      </div>
+    </div>
+    <button class="btn-solve" onclick="solveGrafico()">Graficar y Resolver</button>
+    <div class="panel">
+      <div class="panel-label">Solución</div>
+      <div id="res-grafico" class="result-box">Ingresa los coeficientes y presiona resolver.</div>
+    </div>
+    <div id="chart-container">
+      <canvas id="myChart" height="320"></canvas>
+    </div>
+  </div>
+
+  <!-- SUSTITUCIÓN -->
+  <div id="view-sustitucion" class="view">
+    <button class="back-btn" onclick="go('2x2')">← Métodos 2×2</button>
+    <div class="solver-header">
+      <div class="solver-title">🔄 Sustitución</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">Ecuación 1</div>
+      <div class="eq-row">
+        <input type="number" id="s_a1" value="2"><label>x +</label>
+        <input type="number" id="s_b1" value="3"><label>y =</label>
+        <input type="number" id="s_c1" value="12">
+      </div>
+      <div class="panel-label" style="margin-top:1rem;">Ecuación 2</div>
+      <div class="eq-row">
+        <input type="number" id="s_a2" value="1"><label>x +</label>
+        <input type="number" id="s_b2" value="-1"><label>y =</label>
+        <input type="number" id="s_c2" value="1">
+      </div>
+    </div>
+    <button class="btn-solve" onclick="solveSust()">Resolver</button>
+    <div class="panel">
+      <div class="panel-label">Resultado paso a paso</div>
+      <div id="res-sust" class="result-box">—</div>
+    </div>
+  </div>
+
+  <!-- IGUALACIÓN -->
+  <div id="view-igualacion" class="view">
+    <button class="back-btn" onclick="go('2x2')">← Métodos 2×2</button>
+    <div class="solver-header"><div class="solver-title">⚖️ Igualación</div></div>
+    <div class="panel">
+      <div class="panel-label">Ecuación 1</div>
+      <div class="eq-row">
+        <input type="number" id="ig_a1" value="3"><label>x +</label>
+        <input type="number" id="ig_b1" value="2"><label>y =</label>
+        <input type="number" id="ig_c1" value="8">
+      </div>
+      <div class="panel-label" style="margin-top:1rem;">Ecuación 2</div>
+      <div class="eq-row">
+        <input type="number" id="ig_a2" value="1"><label>x +</label>
+        <input type="number" id="ig_b2" value="-1"><label>y =</label>
+        <input type="number" id="ig_c2" value="1">
+      </div>
+    </div>
+    <button class="btn-solve" onclick="solveIgual()">Resolver</button>
+    <div class="panel">
+      <div class="panel-label">Resultado paso a paso</div>
+      <div id="res-igual" class="result-box">—</div>
+    </div>
+  </div>
+
+  <!-- ELIMINACIÓN 2x2 -->
+  <div id="view-eliminacion2" class="view">
+    <button class="back-btn" onclick="go('2x2')">← Métodos 2×2</button>
+    <div class="solver-header"><div class="solver-title">➖ Eliminación (2×2)</div></div>
+    <div class="panel">
+      <div class="panel-label">Ecuación 1</div>
+      <div class="eq-row">
+        <input type="number" id="e2_a1" value="4"><label>x +</label>
+        <input type="number" id="e2_b1" value="2"><label>y =</label>
+        <input type="number" id="e2_c1" value="10">
+      </div>
+      <div class="panel-label" style="margin-top:1rem;">Ecuación 2</div>
+      <div class="eq-row">
+        <input type="number" id="e2_a2" value="2"><label>x +</label>
+        <input type="number" id="e2_b2" value="-1"><label>y =</label>
+        <input type="number" id="e2_c2" value="2">
+      </div>
+    </div>
+    <button class="btn-solve" onclick="solveElim2()">Resolver</button>
+    <div class="panel">
+      <div class="panel-label">Resultado paso a paso</div>
+      <div id="res-elim2" class="result-box">—</div>
+    </div>
+  </div>
+
+  <!-- CRAMER 2x2 -->
+  <div id="view-kramer" class="view">
+    <button class="back-btn" onclick="go('2x2')">← Métodos 2×2</button>
+    <div class="solver-header"><div class="solver-title">🔢 Regla de Cramer (2×2)</div></div>
+    <div class="panel">
+      <div class="panel-label">Ecuación 1</div>
+      <div class="eq-row">
+        <input type="number" id="k_a1" value="2"><label>x +</label>
+        <input type="number" id="k_b1" value="3"><label>y =</label>
+        <input type="number" id="k_c1" value="7">
+      </div>
+      <div class="panel-label" style="margin-top:1rem;">Ecuación 2</div>
+      <div class="eq-row">
+        <input type="number" id="k_a2" value="1"><label>x +</label>
+        <input type="number" id="k_b2" value="-1"><label>y =</label>
+        <input type="number" id="k_c2" value="1">
+      </div>
+    </div>
+    <button class="btn-solve" onclick="solveKramer()">Resolver con Cramer</button>
+    <div class="panel">
+      <div class="panel-label">Determinantes y Solución</div>
+      <div id="res-kramer" class="result-box">—</div>
+    </div>
+  </div>
+
+  <!-- ELIMINACIÓN 3x3 -->
+  <div id="view-eliminacion3" class="view">
+    <button class="back-btn" onclick="go('3x3')">← Métodos 3×3</button>
+    <div class="solver-header"><div class="solver-title">➖ Eliminación Gaussiana (3×3)</div></div>
+    <div class="panel" id="panel-elim3">
+      <div class="panel-label">Sistema de ecuaciones</div>
+      <div id="rows-elim3"></div>
+    </div>
+    <button class="btn-solve" onclick="solveGauss3('elim3')">Resolver</button>
+    <div class="panel">
+      <div class="panel-label">Resultado</div>
+      <div id="res-elim3" class="result-box html-mode">—</div>
+    </div>
+    <div id="steps-elim3" class="steps-box"></div>
+  </div>
+
+  <!-- GAUSS SIMPLE -->
+  <div id="view-gauss-simple" class="view">
+    <button class="back-btn" onclick="go('3x3')">← Métodos 3×3</button>
+    <div class="solver-header"><div class="solver-title">🔺 Gauss Simple</div></div>
+    <div class="panel">
+      <div class="panel-label">Sistema de ecuaciones</div>
+      <div id="rows-gsimple"></div>
+    </div>
+    <button class="btn-solve" onclick="solveGauss3('gsimple')">Resolver</button>
+    <div class="panel">
+      <div class="panel-label">Resultado</div>
+      <div id="res-gsimple" class="result-box html-mode">—</div>
+    </div>
+    <div id="steps-gsimple" class="steps-box"></div>
+  </div>
+
+  <!-- GAUSS-JORDAN -->
+  <div id="view-gauss-jordan" class="view">
+    <button class="back-btn" onclick="go('3x3')">← Métodos 3×3</button>
+    <div class="solver-header"><div class="solver-title">⬛ Gauss-Jordan</div></div>
+    <div class="panel">
+      <div class="panel-label">Sistema de ecuaciones</div>
+      <div id="rows-gjordan"></div>
+    </div>
+    <button class="btn-solve" onclick="solveGaussJordan()">Resolver con Gauss-Jordan</button>
+    <div class="panel">
+      <div class="panel-label">Resultado</div>
+      <div id="res-gjordan" class="result-box html-mode">—</div>
+    </div>
+    <div id="steps-gjordan" class="steps-box"></div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ─── NAVIGATION ───
+let chartInstance = null;
+
+function go(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  window.scrollTo(0, 0);
+  if (view === 'eliminacion3') buildRows3('elim3');
+  if (view === 'gauss-simple') buildRows3('gsimple');
+  if (view === 'gauss-jordan') buildRows3('gjordan');
+  if (view !== 'grafico' && chartInstance) {
+    chartInstance.destroy(); chartInstance = null;
+    document.getElementById('chart-container').style.display = 'none';
+  }
+}
+
+// ─── BUILD 3x3 INPUT ROWS ───
+const defaults3 = [
+  [2,1,-1,8],[3,2,1,13],[1,-1,2,1]
+];
+function buildRows3(id) {
+  const container = document.getElementById('rows-' + id);
+  if (!container || container.innerHTML !== '') return;
+  const vars = ['x','y','z'];
+  for (let i = 0; i < 3; i++) {
+    const row = document.createElement('div');
+    row.className = 'eq-row';
+    row.style.marginBottom = '12px';
+    let html = '';
+    for (let j = 0; j < 3; j++) {
+      html += `<input type="number" id="${id}_${i}${j}" value="${defaults3[i][j]}" style="width:60px">
+               <label style="font-family:'JetBrains Mono',monospace;color:var(--text-muted)">${j<2?(j===0?vars[j]+' +':vars[j]+' +'):vars[j]+' ='}</label>`;
+    }
+    html += `<input type="number" id="${id}_${i}3" value="${defaults3[i][3]}" style="width:60px">`;
+    row.innerHTML = html;
+    container.appendChild(row);
+  }
+}
+
+// ─── HELPER: get value ───
+function v(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+function fmt(n) {
+  const r = Math.round(n * 10000) / 10000;
+  return Number.isInteger(r) ? r.toString() : r.toFixed(4);
+}
+
+// ─── GRÁFICO ───
+function solveGrafico() {
+  const a1=v('g_a1'),b1=v('g_b1'),c1=v('g_c1');
+  const a2=v('g_a2'),b2=v('g_b2'),c2=v('g_c2');
+  const det = a1*b2 - a2*b1;
+  const el = document.getElementById('res-grafico');
+
+  if (Math.abs(det) < 1e-10) {
+    el.innerHTML = '<span class="res-error">Sin solución única (det=0). Sistema incompatible o dependiente.</span>';
+    return;
+  }
+
+  const x = (c1*b2 - c2*b1) / det;
+  const y = (a1*c2 - a2*c1) / det;
+
+  el.innerHTML = `<span class="res-label">Intersección encontrada:</span>\n` +
+    `  x = <span class="res-val">${fmt(x)}</span>\n` +
+    `  y = <span class="res-val">${fmt(y)}</span>\n\n` +
+    `<span class="res-step">Recta 1: y = (${c1} - ${a1}x) / ${b1}</span>\n` +
+    `<span class="res-step">Recta 2: y = (${c2} - ${a2}x) / ${b2}</span>`;
+
+  // Chart
+  const range = Math.max(10, Math.abs(x)*2+4, Math.abs(y)*2+4);
+  const pts = [];
+  for (let xi = -range; xi <= range; xi += 0.5) pts.push(xi);
+
+  const line1 = pts.map(xi => b1 !== 0 ? (c1 - a1*xi)/b1 : null);
+  const line2 = pts.map(xi => b2 !== 0 ? (c2 - a2*xi)/b2 : null);
+
+  if (chartInstance) chartInstance.destroy();
+  const ctx = document.getElementById('myChart').getContext('2d');
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: pts.map(p => fmt(p)),
+      datasets: [
+        { label: `Ec.1: ${a1}x+${b1}y=${c1}`, data: line1, borderColor: '#00d4ff', borderWidth: 2, pointRadius: 0, tension: 0.1 },
+        { label: `Ec.2: ${a2}x+${b2}y=${c2}`, data: line2, borderColor: '#7c3aed', borderWidth: 2, pointRadius: 0, tension: 0.1 },
+        { label: `Solución (${fmt(x)},${fmt(y)})`, data: pts.map(xi => Math.abs(xi - x) < 0.26 ? y : null),
+          pointRadius: 8, borderColor: '#10b981', backgroundColor: '#10b981', showLine: false }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#94a3b8', font: { family: 'Space Grotesk' } } } },
+      scales: {
+        x: { ticks: { color: '#475569', maxTicksLimit: 10 }, grid: { color: '#1e3a5f' } },
+        y: { ticks: { color: '#475569' }, grid: { color: '#1e3a5f' } }
+      }
+    }
+  });
+  document.getElementById('chart-container').style.display = 'block';
+}
+
+// ─── SUSTITUCIÓN ───
+function solveSust() {
+  const a1=v('s_a1'),b1=v('s_b1'),c1=v('s_c1');
+  const a2=v('s_a2'),b2=v('s_b2'),c2=v('s_c2');
+  const el = document.getElementById('res-sust');
+
+  if (Math.abs(b1) < 1e-10) { el.innerHTML='<span class="res-error">b₁=0, no se puede despejar y de Ec.1</span>'; return; }
+
+  const det = a1*b2 - a2*b1;
+  if (Math.abs(det) < 1e-10) { el.innerHTML='<span class="res-error">Sistema sin solución única.</span>'; return; }
+
+  const x = (c1*b2 - c2*b1)/det;
+  const y = (c1 - a1*x)/b1;
+
+  el.innerHTML =
+    `<span class="res-label">PASO 1 — Despejar x de Ec.1:</span>\n` +
+    `  ${a1}x = ${c1} - ${b1}·y\n` +
+    `  x = (${c1} - ${b1}·y) / ${a1}\n\n` +
+    `<span class="res-label">PASO 2 — Sustituir en Ec.2:</span>\n` +
+    `  ${a2}·[(${c1} - ${b1}·y)/${a1}] + ${b2}·y = ${c2}\n\n` +
+    `<span class="res-label">PASO 3 — Resolver para y, luego x:</span>\n` +
+    `  x = <span class="res-val">${fmt(x)}</span>\n` +
+    `  y = <span class="res-val">${fmt(y)}</span>\n\n` +
+    `<span class="res-step">✓ Verificación Ec.1: ${fmt(a1*x+b1*y)} = ${c1}</span>\n` +
+    `<span class="res-step">✓ Verificación Ec.2: ${fmt(a2*x+b2*y)} = ${c2}</span>`;
+}
+
+// ─── IGUALACIÓN ───
+function solveIgual() {
+  const a1=v('ig_a1'),b1=v('ig_b1'),c1=v('ig_c1');
+  const a2=v('ig_a2'),b2=v('ig_b2'),c2=v('ig_c2');
+  const el = document.getElementById('res-igual');
+
+  if (Math.abs(b1)<1e-10||Math.abs(b2)<1e-10) { el.innerHTML='<span class="res-error">b no puede ser 0 en igualación.</span>'; return; }
+  const det = a1*b2 - a2*b1;
+  if (Math.abs(det)<1e-10) { el.innerHTML='<span class="res-error">Sistema sin solución única.</span>'; return; }
+
+  const x = (c1*b2 - c2*b1)/det;
+  const y = (c1 - a1*x)/b1;
+
+  el.innerHTML =
+    `<span class="res-label">PASO 1 — Despejar y en ambas ecuaciones:</span>\n` +
+    `  Ec.1 → y = (${c1} - ${a1}·x) / ${b1}\n` +
+    `  Ec.2 → y = (${c2} - ${a2}·x) / ${b2}\n\n` +
+    `<span class="res-label">PASO 2 — Igualar expresiones:</span>\n` +
+    `  (${c1} - ${a1}x)/${b1} = (${c2} - ${a2}x)/${b2}\n\n` +
+    `<span class="res-label">PASO 3 — Resolver:</span>\n` +
+    `  x = <span class="res-val">${fmt(x)}</span>\n` +
+    `  y = <span class="res-val">${fmt(y)}</span>\n\n` +
+    `<span class="res-step">✓ Ec.1: ${fmt(a1*x+b1*y)} = ${c1}</span>\n` +
+    `<span class="res-step">✓ Ec.2: ${fmt(a2*x+b2*y)} = ${c2}</span>`;
+}
+
+// ─── ELIMINACIÓN 2x2 ───
+function solveElim2() {
+  const a1=v('e2_a1'),b1=v('e2_b1'),c1=v('e2_c1');
+  const a2=v('e2_a2'),b2=v('e2_b2'),c2=v('e2_c2');
+  const el = document.getElementById('res-elim2');
+  const det = a1*b2 - a2*b1;
+  if (Math.abs(det)<1e-10) { el.innerHTML='<span class="res-error">Sistema sin solución única.</span>'; return; }
+
+  const factor = a2/a1;
+  const b1p = b1*factor, c1p = c1*factor;
+  const bR = b2 - b1p, cR = c2 - c1p;
+  const y = cR/bR;
+  const x = (c1 - b1*y)/a1;
+
+  el.innerHTML =
+    `<span class="res-label">PASO 1 — Multiplicar Ec.1 × ${fmt(factor)}:</span>\n` +
+    `  ${fmt(a2)}x + ${fmt(b1p)}y = ${fmt(c1p)}\n\n` +
+    `<span class="res-label">PASO 2 — Restar de Ec.2:</span>\n` +
+    `  (${a2} - ${fmt(a2)})x + (${b2} - ${fmt(b1p)})y = ${c2} - ${fmt(c1p)}\n` +
+    `  0·x + ${fmt(bR)}·y = ${fmt(cR)}\n\n` +
+    `<span class="res-label">PASO 3 — Resolver:</span>\n` +
+    `  y = ${fmt(cR)} / ${fmt(bR)} = <span class="res-val">${fmt(y)}</span>\n` +
+    `  x = (${c1} - ${b1}·${fmt(y)}) / ${a1} = <span class="res-val">${fmt(x)}</span>\n\n` +
+    `<span class="res-step">✓ Ec.1: ${fmt(a1*x+b1*y)} = ${c1}</span>\n` +
+    `<span class="res-step">✓ Ec.2: ${fmt(a2*x+b2*y)} = ${c2}</span>`;
+}
+
+// ─── CRAMER 2x2 ───
+function solveKramer() {
+  const a1=v('k_a1'),b1=v('k_b1'),c1=v('k_c1');
+  const a2=v('k_a2'),b2=v('k_b2'),c2=v('k_c2');
+  const el = document.getElementById('res-kramer');
+  const D = a1*b2 - a2*b1;
+  if (Math.abs(D)<1e-10) { el.innerHTML='<span class="res-error">Det=0: sistema sin solución única.</span>'; return; }
+  const Dx = c1*b2 - c2*b1;
+  const Dy = a1*c2 - a2*c1;
+  const x = Dx/D, y = Dy/D;
+
+  el.innerHTML =
+    `<span class="res-label">Determinante principal D:</span>\n` +
+    `  |${a1}  ${b1}|\n` +
+    `  |${a2}  ${b2}|  =  (${a1}·${b2}) - (${a2}·${b1}) = <span class="res-val">${fmt(D)}</span>\n\n` +
+    `<span class="res-label">Determinante Dx (sustituir col x con términos ind.):</span>\n` +
+    `  |${c1}  ${b1}|\n` +
+    `  |${c2}  ${b2}|  =  ${fmt(Dx)}\n\n` +
+    `<span class="res-label">Determinante Dy:</span>\n` +
+    `  |${a1}  ${c1}|\n` +
+    `  |${a2}  ${c2}|  =  ${fmt(Dy)}\n\n` +
+    `<span class="res-label">Solución (Regla de Cramer):</span>\n` +
+    `  x = Dx/D = ${fmt(Dx)}/${fmt(D)} = <span class="res-val">${fmt(x)}</span>\n` +
+    `  y = Dy/D = ${fmt(Dy)}/${fmt(D)} = <span class="res-val">${fmt(y)}</span>\n\n` +
+    `<span class="res-step">✓ Ec.1: ${fmt(a1*x+b1*y)} = ${c1}</span>\n` +
+    `<span class="res-step">✓ Ec.2: ${fmt(a2*x+b2*y)} = ${c2}</span>`;
+}
+
+// ─── 3x3 HELPERS ───
+function getMatrix(id) {
+  const A = [];
+  for (let i = 0; i < 3; i++) {
+    A.push([]);
+    for (let j = 0; j < 4; j++) {
+      A[i].push(parseFloat(document.getElementById(id+'_'+i+j).value)||0);
+    }
+  }
+  return A;
+}
+
+function cloneM(A) { return A.map(r => [...r]); }
+
+// Render matrix as a clean aligned grid with SVG brackets
+function renderMatrix(A, pivotCol) {
+  const COL_W = 90;   // px per coefficient column
+  const SEP_W = 60;   // px for the |b column
+  const ROW_H = 36;   // px per row
+  const BR_W  = 14;   // bracket width
+  const rows  = A.length;
+  const totalH = rows * ROW_H;
+
+  // Format number for display
+  function d(n) {
+    const v = Math.round(n * 10000) / 10000;
+    if (Math.abs(v) < 1e-9) return '0';
+    return Number.isInteger(v) ? String(v) : v.toFixed(4);
+  }
+
+  // Build SVG bracket (left or right)
+  function bracket(side, h) {
+    const w = BR_W;
+    if (side === 'left') {
+      return `<svg width="${w}" height="${h}" style="display:block;flex-shrink:0">
+        <path d="M${w-2},2 L4,2 L4,${h-2} L${w-2},${h-2}"
+          fill="none" stroke="var(--text-muted)" stroke-width="1.5"
+          stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+    } else {
+      return `<svg width="${w}" height="${h}" style="display:block;flex-shrink:0">
+        <path d="M2,2 L${w-4},2 L${w-4},${h-2} L2,${h-2}"
+          fill="none" stroke="var(--text-muted)" stroke-width="1.5"
+          stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+    }
+  }
+
+  // Build rows HTML
+  let rowsHtml = '';
+  for (let i = 0; i < rows; i++) {
+    let cells = '';
+    for (let j = 0; j < 3; j++) {
+      const val = Math.round(A[i][j] * 10000) / 10000;
+      const isZero = Math.abs(val) < 1e-9;
+      const isPivot = (pivotCol !== undefined && j === pivotCol && i === pivotCol);
+      const color = isPivot ? 'var(--accent)' : isZero ? 'var(--text-muted)' : 'var(--text)';
+      cells += `<div style="width:${COL_W}px;text-align:right;padding-right:12px;
+        font-family:'JetBrains Mono',monospace;font-size:0.92rem;
+        color:${color};height:${ROW_H}px;display:flex;align-items:center;justify-content:flex-end;">
+        ${d(A[i][j])}
+      </div>`;
+    }
+    // separator line + b column
+    const bVal = A[i][3];
+    const bColor = 'var(--accent3)';
+    cells += `<div style="width:2px;background:var(--accent);opacity:0.4;margin:4px 0;flex-shrink:0"></div>`;
+    cells += `<div style="width:${SEP_W}px;text-align:right;padding-right:8px;
+      font-family:'JetBrains Mono',monospace;font-size:0.92rem;
+      color:${bColor};height:${ROW_H}px;display:flex;align-items:center;justify-content:flex-end;">
+      ${d(bVal)}
+    </div>`;
+    rowsHtml += `<div style="display:flex;align-items:center;">${cells}</div>`;
+  }
+
+  // Column headers
+  const headerStyle = `font-size:0.68rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace;letter-spacing:0.08em;text-align:right;padding-right:12px;`;
+  const headers = `<div style="display:flex;align-items:center;margin-bottom:4px;padding-left:${BR_W}px;">
+    <div style="width:${COL_W}px;${headerStyle}">x</div>
+    <div style="width:${COL_W}px;${headerStyle}">y</div>
+    <div style="width:${COL_W}px;${headerStyle}">z</div>
+    <div style="width:2px;"></div>
+    <div style="width:${SEP_W}px;${headerStyle}padding-right:8px;">b</div>
+  </div>`;
+
+  return `<div style="display:flex;flex-direction:column;align-items:center;">
+    ${headers}
+    <div style="display:flex;align-items:stretch;">
+      ${bracket('left', totalH)}
+      <div style="display:flex;flex-direction:column;">${rowsHtml}</div>
+      ${bracket('right', totalH)}
+    </div>
+  </div>`;
+}
+
+function stepBlock(title, A, pivotCol) {
+  return `<div class="step-block">
+    <div class="step-title">${title}</div>
+    ${renderMatrix(A, pivotCol)}
+  </div>`;
+}
+
+function solBlock(x, y, z, note) {
+  return `<div class="step-block">
+    <div class="step-title">${note}</div>
+    <div class="sol-grid">
+      <div class="sol-card"><div class="sol-var">x</div><div class="sol-num">${fmt(x)}</div></div>
+      <div class="sol-card"><div class="sol-var">y</div><div class="sol-num">${fmt(y)}</div></div>
+      <div class="sol-card"><div class="sol-var">z</div><div class="sol-num">${fmt(z)}</div></div>
+    </div>
+  </div>`;
+}
+
+function resultHTML(x, y, z, A0) {
+  // verify
+  const v1 = A0[0][0]*x + A0[0][1]*y + A0[0][2]*z;
+  const v2 = A0[1][0]*x + A0[1][1]*y + A0[1][2]*z;
+  const v3 = A0[2][0]*x + A0[2][1]*y + A0[2][2]*z;
+  return `<div class="sol-grid">
+      <div class="sol-card"><div class="sol-var">x</div><div class="sol-num">${fmt(x)}</div></div>
+      <div class="sol-card"><div class="sol-var">y</div><div class="sol-num">${fmt(y)}</div></div>
+      <div class="sol-card"><div class="sol-var">z</div><div class="sol-num">${fmt(z)}</div></div>
+    </div>
+    <div class="verify-row">
+      ✓ Ec.1: ${fmt(v1)} = ${fmt(A0[0][3])}<br>
+      ✓ Ec.2: ${fmt(v2)} = ${fmt(A0[1][3])}<br>
+      ✓ Ec.3: ${fmt(v3)} = ${fmt(A0[2][3])}
+    </div>`;
+}
+
+// ─── GAUSS SIMPLE + ELIM GAUSSIANA ───
+function solveGauss3(id) {
+  const resId = 'res-' + id;
+  const stepsId = 'steps-' + id;
+  const A = getMatrix(id);
+  const A0 = cloneM(A);
+  const el = document.getElementById(resId);
+  const stepsEl = document.getElementById(stepsId);
+
+  let html = stepBlock('Paso 0 — Matriz inicial aumentada [A|b]', A);
+
+  for (let col = 0; col < 3; col++) {
+    let maxRow = col;
+    for (let row = col+1; row < 3; row++) {
+      if (Math.abs(A[row][col]) > Math.abs(A[maxRow][col])) maxRow = row;
+    }
+    if (maxRow !== col) {
+      [A[col], A[maxRow]] = [A[maxRow], A[col]];
+      html += stepBlock(`Pivoteo — Intercambiar F${col+1} ↔ F${maxRow+1}`, cloneM(A), col);
+    }
+
+    if (Math.abs(A[col][col]) < 1e-10) {
+      el.innerHTML = '<span class="res-error">Sistema sin solución única (pivote = 0).</span>';
+      return;
+    }
+
+    for (let row = col+1; row < 3; row++) {
+      const factor = A[row][col] / A[col][col];
+      if (Math.abs(factor) < 1e-10) continue;
+      for (let k = col; k < 4; k++) A[row][k] -= factor * A[col][k];
+      html += stepBlock(
+        `Eliminación — F${row+1} = F${row+1} − (${fmt(factor)}) × F${col+1}`,
+        cloneM(A), col
+      );
+    }
+  }
+
+  // Back substitution
+  const sol = [0,0,0];
+  for (let i = 2; i >= 0; i--) {
+    let sum = A[i][3];
+    for (let j = i+1; j < 3; j++) sum -= A[i][j]*sol[j];
+    sol[i] = sum / A[i][i];
+  }
+
+  html += stepBlock('Matriz triangular superior — lista para sustitución regresiva', cloneM(A));
+  html += solBlock(sol[0], sol[1], sol[2], 'Sustitución regresiva → Solución');
+
+  el.innerHTML = resultHTML(sol[0], sol[1], sol[2], A0);
+  stepsEl.innerHTML = html;
+  stepsEl.style.display = 'block';
+}
+
+// ─── GAUSS-JORDAN ───
+function solveGaussJordan() {
+  const A = getMatrix('gjordan');
+  const A0 = cloneM(A);
+  const el = document.getElementById('res-gjordan');
+  const stepsEl = document.getElementById('steps-gjordan');
+
+  let html = stepBlock('Paso 0 — Matriz inicial aumentada [A|b]', cloneM(A));
+
+  for (let col = 0; col < 3; col++) {
+    let maxRow = col;
+    for (let row = col+1; row < 3; row++) {
+      if (Math.abs(A[row][col]) > Math.abs(A[maxRow][col])) maxRow = row;
+    }
+    if (maxRow !== col) {
+      [A[col], A[maxRow]] = [A[maxRow], A[col]];
+      html += stepBlock(`Pivoteo — Intercambiar F${col+1} ↔ F${maxRow+1}`, cloneM(A), col);
+    }
+
+    if (Math.abs(A[col][col]) < 1e-10) {
+      el.innerHTML = '<span class="res-error">Sistema sin solución única.</span>';
+      return;
+    }
+
+    const pivot = A[col][col];
+    for (let k = 0; k < 4; k++) A[col][k] /= pivot;
+    html += stepBlock(`F${col+1} ÷ ${fmt(pivot)} → pivote = 1`, cloneM(A), col);
+
+    for (let row = 0; row < 3; row++) {
+      if (row === col || Math.abs(A[row][col]) < 1e-10) continue;
+      const factor = A[row][col];
+      for (let k = 0; k < 4; k++) A[row][k] -= factor * A[col][k];
+      html += stepBlock(
+        `F${row+1} = F${row+1} − (${fmt(factor)}) × F${col+1}`,
+        cloneM(A), col
+      );
+    }
+  }
+
+  const x = A[0][3], y = A[1][3], z = A[2][3];
+  html += stepBlock('Forma identidad — lectura directa de la solución', cloneM(A));
+  html += solBlock(x, y, z, 'Solución final');
+
+  el.innerHTML = resultHTML(x, y, z, A0);
+  stepsEl.innerHTML = html;
+  stepsEl.style.display = 'block';
+}
+</script>
+</body>
+</html>
